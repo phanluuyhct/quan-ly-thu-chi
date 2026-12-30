@@ -74,3 +74,27 @@ jobs:
 
           if [ "$FAIL" -ne 0 ]; then exit 1; fi
           echo "::notice::Supabase con thuc - da bay 3 truy van vao bang ${TBL}."
+
+  # GitHub tự tắt lịch chạy khi kho không có commit nào trong 60 ngày.
+  # Job này gọi API "enable workflow" ở mỗi lần chạy để tự gia hạn, không cần commit.
+  gia-han:
+    name: Tu gia han lich chay
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Bat lai chinh workflow nay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in 1 2 3; do
+            if gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/keep-supabase-awake.yml/enable"; then
+              echo "::notice::Da gia han lich chay."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Khong gia han duoc lich chay."
+          exit 1
